@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { APP_VERSION, BUILD_COMMIT, buildTimeLabel } from '../lib/buildInfo';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { BACKUP_VERSION, parseBackup, sanitizeSettings, summarizeBackup } from '../lib/backup';
 import { downloadBackup } from '../lib/backupFile';
@@ -174,10 +175,15 @@ export const SettingsPage = () => {
         <a href="#/about" class={`${btn} mt-3 inline-block`}>O aplikaci a soukromí</a>
       </Card>
 
+
       <Card title="Smazat pokrok">
         <p class="text-sm text-ink-soft">Vrátí aplikaci do původního stavu (karty, XP, testy i odznaky). Nastavení učení zůstane.</p>
         <button type="button" onClick={reset} class="mt-3 rounded-xl border border-red-300 px-4 py-2 font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950">🗑️ Smazat veškerý pokrok</button>
       </Card>
+
+      <p class="mt-6 text-center text-xs text-muted" data-testid="build-info">
+        Portuglove {APP_VERSION} · build {BUILD_COMMIT} · {buildTimeLabel()}
+      </p>
     </div>
   );
 };

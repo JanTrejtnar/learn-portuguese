@@ -105,6 +105,14 @@ await test('karty: „Už umím“ přeskočí slovo a „Neznal jsem“ ho zař
   await ctx.close();
 });
 
+await test('nastavení: je vidět verze, build a čas', async () => {
+  const { page, ctx } = await newPage();
+  await page.goto(base + '#/settings');
+  const t = await page.getByTestId('build-info').innerText();
+  assert.match(t, /Portuglove \d+\.\d+\.\d+ · build \S+ · .*\d{4}/);
+  await ctx.close();
+});
+
 await test('lekce: vysvětlení slovíčka se rozbalí po klepnutí na ⓘ', async () => {
   const { page, ctx } = await newPage();
   await page.goto(base + '#/lesson/a1-u1-l1');
