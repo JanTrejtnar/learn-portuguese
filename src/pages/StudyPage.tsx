@@ -14,7 +14,7 @@ import { typingQuestion } from '../lib/quiz';
 import { recallVariant } from '../lib/recall';
 import { buildQueue, shuffled } from '../lib/queue';
 import { useStudySettings } from '../lib/settings';
-import { dateKey, schedule, type Rating } from '../lib/srs';
+import { dateKey, isHard, markKnown, schedule, type Rating } from '../lib/srs';
 import { playChime, playCorrect, playWrong } from '../lib/sound';
 import { useKeydown } from '../lib/useKeydown';
 import { notifyProgress, toast } from '../lib/toast';
@@ -34,13 +34,14 @@ const ratings: RatingDef[] = [
 ];
 
 export const StudyPage = ({ deckId, mode }: { deckId: string; mode: 'srs' | 'free' }) => {
-  const deck = getDeck(deckId);
+  const hardDeck = deckId === 'hard';
+  const deck = hardDeck ? { id: 'hard', title: 'Těžká slovíčka', words: [] as Word[] } : getDeck(deckId);
   const progress = useProgress();
   const voicesReady = useVoicesReady();
   if (!deck) return <NotFoundPage />;
   // Počkáme na načtení hlasů, aby se hned první karta přečetla.
   if (!progress || !voicesReady) return <Loading />;
-  return <Session key={`${mode}-${deckId}`} title={deck.title} deckId={deckId} words={deckId === 'all' ? unlockedWords(progress.tests) : deck.words} mode={mode} progress={progress} />;
+  return <Session key={`${mode}-${deckId}`} title={deck.title} deckId={deckId} words={hardDeck ? unlockedWords(progress.tests).filter((w) => isHard(progress.cards.get(w.id))) : deckId === 'all' ? unlockedWords(progress.tests) : deck.words} mode={mode} progress={progress} />;
 };
 
 interface SessionProps {
@@ -54,6 +55,8 @@ interface SessionProps {
 const Session = ({ deckId, words, mode, progress }: SessionProps) => {
   const [settings] = useStudySettings();
   const srs = mode === 'srs';
+  /** Těžká slovíčka: projíždí se celý balíček každý den bez ohledu na termín; plán mění jen „Neznal jsem“ a „Už umím“. */
+  const hardDeck = deckId === 'hard';
   const cards = useRef(progress.cards); // průběžně aktualizovaný stav karet
   const days = useRef(progress.days);
   const [bonusNew, setBonusNew] = useState(0);
@@ -61,6 +64,7 @@ const Session = ({ deckId, words, mode, progress }: SessionProps) => {
 
   const initialQueue = (bonus: number): { queue: Word[]; dueCount: number; newCount: number } => {
     const now = Date.now();
+    if (hardDeck) return { queue: shuffled(words), dueCount: words.length, newCount: 0 };
     if (!srs) return { queue: settings.shuffle ? shuffled(words) : [...words], dueCount: 0, newCount: 0 };
     // Žádný denní limit: nová slova se nabízejí po dávkách, dokud nějaká zbývají.
     const allowance = settings.newPerDay + bonus;
@@ -99,15 +103,18 @@ const Session = ({ deckId, words, mode, progress }: SessionProps) => {
   useEffect(() => {
     if (recallAns) (recallAns.correct ? playCorrect : playWrong)();
   }, [recallAns]);
-  const rate = (r: Rating, fromRecall = false) => {
-    if (!current || (!flipped && !fromRecall) || locked.current) return;
+  const rate = (r: Rating, fromRecall = false, known = false) => {
+    if (!current || (!flipped && !fromRecall && !known) || locked.current) return;
     locked.current = true;
     const now = Date.now();
     if (srs) {
       const prev = cards.current.get(current.id);
-      const next = schedule(prev, current.id, r, now);
-      cards.current.set(current.id, next);
-      void saveCard(next);
+      // V balíčku těžkých slov dobré odpovědi plán neposouvají (ať se interval nenafukuje denním opakováním).
+      if (known || !hardDeck || r === 'again') {
+        const next = known ? markKnown(prev, current.id, now) : schedule(prev, current.id, r, now);
+        cards.current.set(current.id, next);
+        void saveCard(next);
+      }
       const key = dateKey(now);
       const day: DayStats = { ...(days.current.get(key) ?? { date: key, reviews: 0, again: 0, newCards: 0 }) };
       day.reviews += 1;
@@ -128,6 +135,8 @@ const Session = ({ deckId, words, mode, progress }: SessionProps) => {
     setFlipped(false);
     setRecallAns(null);
   };
+
+  const skipKnown = () => rate('good', false, true);
 
   const learnNext = () => {
     if (!current) return;
@@ -185,6 +194,8 @@ const Session = ({ deckId, words, mode, progress }: SessionProps) => {
 
       {!srs && <p class="mb-3 text-xs text-muted">Volné procvičování (pokrok se neukládá)</p>}
 
+      {hardDeck && total > 0 && <p class="mb-3 text-xs text-muted">Těžká slovíčka: zapomenutá nebo zatím nejistá. Projdi je klidně každý den. Až slovo zvládneš, tlačítko „Už umím“ ho z tohoto balíčku vyřadí.</p>}
+
       {srs && total > 0 && (
         <p class="mb-3 text-sm text-ink-soft">
           {init.dueCount > 0 && <>K opakování: <b>{init.dueCount}</b></>}{init.dueCount > 0 && init.newCount > 0 && ' · '}{init.newCount > 0 && <>nové: <b>{init.newCount}</b></>}
@@ -202,7 +213,10 @@ const Session = ({ deckId, words, mode, progress }: SessionProps) => {
               <button type="button" onClick={() => rate(recallAns.correct ? 'good' : 'again', true)} class={bigBtn}>Další</button>
             </BottomBar>
           ) : (
-            <button type="button" onClick={() => setNoTyping(true)} class="mt-3 text-xs text-muted underline">Dnes bez psaní (jen otáčet karty)</button>
+            <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+              <button type="button" onClick={() => setNoTyping(true)} class="text-xs text-muted underline">Dnes bez psaní (jen otáčet karty)</button>
+              <button type="button" onClick={skipKnown} class="text-xs text-muted underline">Už umím, odložit</button>
+            </div>
           )}
         </div>
       )}
@@ -219,7 +233,10 @@ const Session = ({ deckId, words, mode, progress }: SessionProps) => {
           {learning ? (
             <>
               <p class="mt-4 rounded-xl border border-gold-400/60 bg-gold-400/10 p-3 text-sm"><b>Nové slovíčko.</b> Prohlédni si ho a poslechni výslovnost. Za chvíli se tě na něj zeptám.</p>
-              <BottomBar><button type="button" onClick={learnNext} class={bigBtn}>Rozumím, dál</button></BottomBar>
+              <BottomBar>
+                <button type="button" onClick={learnNext} class={bigBtn}>Rozumím, dál</button>
+                <button type="button" onClick={skipKnown} class="mt-2 w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm font-semibold">Už umím, přeskočit na měsíc</button>
+              </BottomBar>
             </>
           ) : flipped ? (
             <BottomBar>
@@ -230,6 +247,7 @@ const Session = ({ deckId, words, mode, progress }: SessionProps) => {
                   </button>
                 ))}
               </div>
+              {srs && <button type="button" onClick={skipKnown} class="mt-2 w-full text-sm text-muted underline">Už umím, odložit na měsíc</button>}
             </BottomBar>
           ) : (
             <BottomBar><button type="button" onClick={() => setFlipped(true)} class={bigBtn}>Otočit</button></BottomBar>

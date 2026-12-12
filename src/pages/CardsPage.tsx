@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { unitCode, units, unitUnlocked, unlockedWords } from '../content';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { WordRow } from '../components/WordRow';
+import { isHard } from '../lib/srs';
 import { useProgress } from '../lib/useProgress';
 import { href } from '../router';
 
@@ -24,6 +25,7 @@ export const CardsPage = () => {
   const [q, setQ] = useState('');
   const progress = useProgress();
   const open = (id: string) => !progress || unitUnlocked(id, progress.tests);
+  const hardCount = progress ? unlockedWords(progress.tests).filter((w) => isHard(progress.cards.get(w.id))).length : 0;
   const needle = norm(q.trim());
   const hits = needle.length < 2 ? [] : (progress ? unlockedWords(progress.tests) : []).filter(
     (w) => norm(w.pt).includes(needle) || norm(w.cs).includes(needle),
@@ -33,7 +35,7 @@ export const CardsPage = () => {
     <Breadcrumb items={[{ label: 'Procvičit', to: '/practice' }, { label: 'Karty' }]} />
     <h1 class="text-2xl font-bold">Kartičky</h1>
     <p class="mt-1 text-ink-soft">
-      Opakování řídí chytrý plán (SRS): karty se vrací v rostoucích odstupech. Vyber balíček.
+      Opakování řídí chytrý plán (SRS): karty se vrací v rostoucích odstupech. Slovo, které už umíš, odložíš tlačítkem „Už umím“. Vyber balíček.
     </p>
     <input
       type="search"
@@ -51,6 +53,7 @@ export const CardsPage = () => {
     )}
 
     <div class="mt-6 space-y-2">
+      <Row to="/cards/hard" emoji="🔥" title="Těžká slovíčka" meta={hardCount > 0 ? `${hardCount} karet, které ti dělají potíže · projdi je klidně každý den` : 'Tady se objeví slova, která zapomeneš nebo ti nejdou'} />
       <Row to="/grammar" emoji="🧩" title="Gramatika: doplňování vět" meta="Věty s mezerou z lekcí, opakují se chytrým plánem" />
       <Row to="/cards/all" emoji="🌍" title="Všechna odemčená slovíčka" meta={`${progress ? unlockedWords(progress.tests).length : '…'} karet · denní plán`} />
     </div>

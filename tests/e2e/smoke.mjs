@@ -88,6 +88,23 @@ await test('karty: nové slovíčko → zkouška → hodnocení', async () => {
   await ctx.close();
 });
 
+await test('karty: „Už umím“ přeskočí slovo a „Neznal jsem“ ho zařadí mezi těžká', async () => {
+  const { page, errors, ctx } = await newPage();
+  await page.goto(base + '#/cards/a1-u1-l1');
+  await page.getByText('Nové slovíčko.').waitFor();
+  await page.getByRole('button', { name: /Už umím, přeskočit/ }).click();
+  await page.getByText('1 / 10').waitFor();
+  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Rozumím, dál' }).click({ timeout: 800 }).catch(() => {});
+  await page.getByRole('button', { name: 'Otočit', exact: true }).click();
+  await page.getByRole('button', { name: /^Neznal jsem/ }).click();
+  await page.goto(base + '#/cards');
+  await page.getByText(/1 karet, které ti dělají potíže/).waitFor();
+  await page.goto(base + '#/cards/hard');
+  await page.getByText('Těžká slovíčka: zapomenutá').waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await test('lekce: vysvětlení slovíčka se rozbalí po klepnutí na ⓘ', async () => {
   const { page, ctx } = await newPage();
   await page.goto(base + '#/lesson/a1-u1-l1');

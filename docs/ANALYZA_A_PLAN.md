@@ -412,3 +412,10 @@ Rozhodnutí z `docs/ANALYZA_DUOLINGO_A_PLAN_2.md`: aplikace je zatím osobní, a
 - **Licence:** kód MIT (`LICENSE`), obsah CC BY-NC-SA 4.0 (`LICENSE-CONTENT.md`), zmíněno na stránce O aplikaci.
 - **Mikrofon schovaný:** příznak `SPEAKING_ENABLED = false` v `src/lib/config.ts` skryje Mluvení v Procvičit a v tutoriálu, trasa `/speak` vrací „nenalezeno“, O aplikaci říká, že se mikrofon nepoužívá. Kód zůstal; zapnutí = změna příznaku a kontrola soukromí a tutoriálu.
 - **Křížová kontrola A1 (bez rodilého mluvčího):** čtyři nezávislé průchody jiným modelem, výstup `docs/revize/A1-*.md` (celkem 86 nálezů, z toho 18 „chyb“). Nálezy se zatím **neuplatnily**: jsou to návrhy AI a potřebují lidské rozhodnutí.
+
+
+## Kartičky pro pokročilejší
+
+- „Už umím“ (přeskočení karty na 30 dní) při úvodu nového slova, po otočení i při psaní.
+- Balíček „Těžká slovíčka“ (`/cards/hard`): karty s propadem nebo sníženou snadností, interval < 21 dní. Projíždí se celý bez ohledu na termín; plán mění jen „Neznal jsem“ a „Už umím“.
+- Tutoriál (Kartičky) aktualizován.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { schedule, DAY, MINUTE, dayStart, previewIntervals, maturity } from '../src/lib/srs.ts';
+import { schedule, DAY, MINUTE, dayStart, previewIntervals, maturity, markKnown, isHard, KNOWN_DAYS } from '../src/lib/srs.ts';
 
 const t0 = new Date(2026, 10, 16, 14, 0).getTime();
 
@@ -39,4 +39,21 @@ test('náhled intervalů', () => {
   assert.equal(p.good, 'zítra');
   assert.equal(p.easy, 'za 4 dny');
   assert.equal(maturity(undefined), 'new');
+});
+
+test('Už umím: nová karta se odloží o měsíc a není těžká', () => {
+  const s = markKnown(undefined, 'k', t0);
+  assert.equal(s.interval, KNOWN_DAYS);
+  assert.equal(s.due, dayStart(t0) + KNOWN_DAYS * DAY);
+  assert.equal(isHard(s), false);
+  assert.equal(maturity(s), 'mature');
+});
+
+test('těžká karta: zapomenutá a ještě nezažitá; „Už umím“ ji z těžkých vyřadí', () => {
+  let s = schedule(undefined, 'h', 'good', t0);
+  assert.equal(isHard(s), false);
+  s = schedule(s, 'h', 'again', s.due);
+  assert.equal(isHard(s), true);
+  assert.equal(isHard(undefined), false);
+  assert.equal(isHard(markKnown(s, 'h', t0)), false);
 });

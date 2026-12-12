@@ -81,6 +81,25 @@ export const schedule = (prev: CardState | undefined, id: string, rating: Rating
   return s;
 };
 
+/** Za kolik dní se vrátí karta označená „Už umím“. */
+export const KNOWN_DAYS = 30;
+/** Od jakého intervalu (dny) se karta už nepovažuje za těžkou. */
+export const HARD_UNTIL_INTERVAL = 21;
+
+/** „Už umím“: karta se přeskočí na dlouho (jako velmi snadná), další zkouška až za KNOWN_DAYS dní. */
+export const markKnown = (prev: CardState | undefined, id: string, now: number): CardState => {
+  const s: CardState = { ...(prev ?? newState(id, now)), last: now };
+  s.ease = Math.min(3, Math.max(s.ease, 2.5) + 0.15);
+  s.interval = Math.max(KNOWN_DAYS, Math.round(s.interval * s.ease));
+  s.reps = Math.max(s.reps, 3) + 1;
+  s.due = dueInDays(now, s.interval);
+  return s;
+};
+
+/** Těžká karta: už se jednou zapomněla nebo má sníženou snadnost a ještě není dobře zažitá. */
+export const isHard = (s: CardState | undefined): boolean =>
+  !!s && s.interval < HARD_UNTIL_INTERVAL && (s.lapses > 0 || s.ease < 2.4);
+
 /** Lidský popis „kdy uvidíš kartu znovu“ (kalendářní dny, žádné minuty do půlnoci). */
 export const formatInterval = (from: number, to: number): string => {
   if (to - from < 60 * MINUTE) return 'za chvíli';
