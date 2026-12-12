@@ -1,10 +1,11 @@
 import type { Word } from '../types';
+import { conjugate } from '../lib/conjugation';
 import { AudioButton } from './AudioButton';
 
 const registerLabel = { formal: 'formální', informal: 'neformální', colloquial: 'hovorové' } as const;
 
 /** Má slovíčko nějaké vysvětlení navíc (doslovný překlad, použití, odstín)? */
-export const hasInfo = (w: Word): boolean => Boolean(w.usage || w.literal || w.register);
+export const hasInfo = (w: Word): boolean => Boolean(w.usage || w.literal || w.register || conjugate(w));
 
 /** Rozdělí vysvětlení na úvod, příklady („PT věta.“ (český překlad)) a případný závěr. */
 export const splitUsage = (usage: string): { intro: string; examples: { pt: string; cs: string }[]; outro: string } => {
@@ -39,6 +40,26 @@ const Usage = ({ usage, first }: { usage: string; first: boolean }) => {
   );
 };
 
+const ConjugationTable = ({ word, first }: { word: Word; first: boolean }) => {
+  const c = conjugate(word);
+  if (!c) return null;
+  return (
+    <div class={first ? '' : 'mt-3 border-t border-line pt-3'}>
+      <p class="font-semibold">Časování (přítomný čas) · {c.regular ? 'pravidelné' : 'nepravidelné'}</p>
+      <ul class="mt-1.5 space-y-1">
+        {c.rows.map((r) => (
+          <li key={r.person} class="flex items-center gap-2">
+            <span class="w-36 shrink-0 text-ink-soft">{r.person}</span>
+            <span lang="pt-PT" class="font-semibold">{r.form}</span>
+            <AudioButton text={`${r.person.split(' / ')[0]} ${r.form}`} />
+          </li>
+        ))}
+      </ul>
+      <p class="mt-2 text-ink-soft">{c.tip}</p>
+    </div>
+  );
+};
+
 /** Panel s vysvětlením slovíčka. */
 export const WordInfo = ({ word }: { word: Word }) => (
   <div class="w-full max-w-md rounded-2xl border border-line bg-surface-2 p-4 text-left text-sm" role="region" aria-label="Vysvětlení slovíčka">
@@ -49,6 +70,7 @@ export const WordInfo = ({ word }: { word: Word }) => (
       </p>
     )}
     {word.usage && <Usage usage={word.usage} first={!word.literal} />}
+    <ConjugationTable word={word} first={!word.literal && !word.usage} />
     {word.register && (
       <p class="mt-2">
         <span class="rounded-full bg-gold-400/20 px-2 py-0.5 text-xs font-semibold">{registerLabel[word.register]}</span>

@@ -49,7 +49,7 @@ export const tutorialSteps = (): TutorialStep[] => [
     title: 'Procvičování',
     intro: 'Záložka Procvičit nabízí několik způsobů, jak si slovíčka zapamatovat.',
     items: [
-      { emoji: '🃏', title: 'Kartičky', text: 'Slovíčka se vracejí ve chvíli, kdy bys je začal(a) zapomínat. Čím líp je znáš, tím řidčeji se objeví. Slovo, které už umíš, odložíš tlačítkem „Už umím“ (vrátí se až za měsíc). Slova, která zapomínáš, najdeš v balíčku „Těžká slovíčka“, ten můžeš projíždět každý den.' },
+      { emoji: '🃏', title: 'Kartičky', text: 'Slovíčka se vracejí ve chvíli, kdy bys je začal(a) zapomínat. Čím líp je znáš, tím řidčeji se objeví. Slovo, které už umíš, odložíš tlačítkem „Už umím“ (vrátí se až za měsíc). Slova, která zapomínáš, najdeš v balíčku „Těžká slovíčka“, ten můžeš projíždět každý den. U sloves je v ⓘ tabulka časování (přítomný čas), s poznámkou, co je nepravidelné.' },
       { emoji: '🧩', title: 'Kvízy a hry', text: `Kvízy, doplňování vět a přiřazování párů. U kvízů a testů můžeš za ${HINT_PRICE} mince použít nápovědu. Slovíčko s nápovědou se ještě vrátí do opakování.` },
       { emoji: '🗣️', title: 'Výslovnost a pasti', text: 'Krátký přehled, jak se evropská portugalština vyslovuje a čeho se Češi nejčastěji chytí. K tomu najdeš falešné přátele (slova, která znějí povědomě, ale znamenají jinak).' },
       { emoji: '🎭', title: SPEAKING_ENABLED ? 'Scénáře a mluvení' : 'Scénáře', text: SPEAKING_ENABLED ? 'Procvičíš si rozhovory z běžného života a výslovnost přes mikrofon.' : 'Procvičíš si rozhovory z běžného života: vybíráš odpovědi a posloucháš, co říká druhá strana.' },
