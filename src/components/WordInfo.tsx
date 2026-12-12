@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { Word } from '../types';
 import { conjugate } from '../lib/conjugation';
 import { AudioButton } from './AudioButton';
@@ -41,13 +42,24 @@ const Usage = ({ usage, first }: { usage: string; first: boolean }) => {
 };
 
 const ConjugationTable = ({ word, first }: { word: Word; first: boolean }) => {
+  const [tab, setTab] = useState(0);
   const c = conjugate(word);
   if (!c) return null;
+  const t = c.tenses[tab] ?? c.tenses[0]!;
   return (
     <div class={first ? '' : 'mt-3 border-t border-line pt-3'}>
-      <p class="font-semibold">Časování (přítomný čas) · {c.regular ? 'pravidelné' : 'nepravidelné'}</p>
-      <ul class="mt-1.5 space-y-1">
-        {c.rows.map((r) => (
+      <p class="font-semibold">Časování</p>
+      <div class="mt-1.5 grid grid-cols-2 gap-1.5" role="group" aria-label="Čas">
+        {c.tenses.map((x, i) => (
+          <button key={x.id} type="button" aria-pressed={x.id === t.id} onClick={() => setTab(i)}
+            class={`min-h-9 rounded-lg border px-2 py-1 text-xs font-semibold ${x.id === t.id ? 'border-brand-700 bg-brand-50 text-brand-700 dark:text-brand-100' : 'border-line-strong text-ink-soft'}`}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <p class="mt-2 text-xs font-semibold text-muted">{t.regular ? 'Pravidelné' : 'Nepravidelné'}</p>
+      <ul class="mt-1 space-y-1">
+        {t.rows.map((r) => (
           <li key={r.person} class="flex items-center gap-2">
             <span class="w-36 shrink-0 text-ink-soft">{r.person}</span>
             <span lang="pt-PT" class="font-semibold">{r.form}</span>
@@ -55,7 +67,7 @@ const ConjugationTable = ({ word, first }: { word: Word; first: boolean }) => {
           </li>
         ))}
       </ul>
-      <p class="mt-2 text-ink-soft">{c.tip}</p>
+      <p class="mt-2 text-ink-soft">{t.tip}</p>
     </div>
   );
 };

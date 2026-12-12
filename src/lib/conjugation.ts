@@ -47,11 +47,57 @@ const PATTERN_TIP: Record<string, string> = {
   ir: 'Pravidelné sloveso na -ir: kmen + -o, -es, -e, -imos, -em.',
 };
 
-export interface Conjugation {
-  infinitive: string;
+/** Pretérito perfeito (jednoduchý minulý čas): nepravidelné kmeny. */
+const PERFECT_IRREGULAR: Record<string, Forms> = {
+  ser: ['fui', 'foste', 'foi', 'fomos', 'foram'],
+  ir: ['fui', 'foste', 'foi', 'fomos', 'foram'],
+  estar: ['estive', 'estiveste', 'esteve', 'estivemos', 'estiveram'],
+  ter: ['tive', 'tiveste', 'teve', 'tivemos', 'tiveram'],
+  fazer: ['fiz', 'fizeste', 'fez', 'fizemos', 'fizeram'],
+  dizer: ['disse', 'disseste', 'disse', 'dissemos', 'disseram'],
+  dar: ['dei', 'deste', 'deu', 'demos', 'deram'],
+  ver: ['vi', 'viste', 'viu', 'vimos', 'viram'],
+  ler: ['li', 'leste', 'leu', 'lemos', 'leram'],
+  poder: ['pude', 'pudeste', 'pôde', 'pudemos', 'puderam'],
+  querer: ['quis', 'quiseste', 'quis', 'quisemos', 'quiseram'],
+  vir: ['vim', 'vieste', 'veio', 'viemos', 'vieram'],
+  sair: ['saí', 'saíste', 'saiu', 'saímos', 'saíram'],
+};
+const PERFECT_TIPS: Record<string, string> = {
+  ser: 'Ser a ir mají v minulém čase stejné tvary (fui, foste, foi…). Rozliší se podle smyslu věty.',
+  ir: 'Ir a ser mají v minulém čase stejné tvary (fui, foste, foi…). Rozliší se podle smyslu věty.',
+  vir: 'Ele veio, eles vieram. Pozor na záměnu: „vim“ (přišel jsem) a „vi“ (viděl jsem).',
+  poder: 'Ele pôde má na rozdíl od přítomného „pode“ přízvuk.',
+};
+
+/** Imperfeito (opakovaný / trvající děj v minulosti): jen tři nepravidelná slovesa. */
+const IMPERFECT_IRREGULAR: Record<string, Forms> = {
+  ser: ['era', 'eras', 'era', 'éramos', 'eram'],
+  ter: ['tinha', 'tinhas', 'tinha', 'tínhamos', 'tinham'],
+  vir: ['vinha', 'vinhas', 'vinha', 'vínhamos', 'vinham'],
+};
+
+const PERFECT_ENDINGS: Record<string, Forms> = {
+  ar: ['ei', 'aste', 'ou', 'ámos', 'aram'],
+  er: ['i', 'este', 'eu', 'emos', 'eram'],
+  ir: ['i', 'iste', 'iu', 'imos', 'iram'],
+};
+const FUTURE_STEM: Record<string, string> = { fazer: 'far', dizer: 'dir' };
+const FUTURE_ENDINGS = ['ei', 'ás', 'á', 'emos', 'ão'] as const;
+/** Slovesa, která se používají jen ve 3. osobě. */
+const ONLY_THIRD = new Set(['acontecer']);
+
+export interface Tense {
+  id: 'present' | 'perfect' | 'imperfect' | 'future';
+  label: string;
   regular: boolean;
   tip: string;
   rows: { person: string; form: string }[];
+}
+
+export interface Conjugation {
+  infinitive: string;
+  tenses: Tense[];
 }
 
 /** Rozloží např. „lembrar-se de“ na základ, zvratnost a předložku. */
@@ -65,24 +111,78 @@ const withReflexive = (form: string, i: number): string => {
   return `${form}-${REFLEXIVE[i]}`;
 };
 
-/** Časování v přítomném čase pro slovíčko, které je sloveso v infinitivu; jinak null. */
+/** Spojení: tvar + případné zvratné zájmeno + předložka. */
+const finish = (forms: string[], reflexive: boolean, prep: string, only3: boolean, mesoclisis: boolean): Tense['rows'] =>
+  forms
+    .map((f, i) => ({ i, f }))
+    .filter(({ i }) => !only3 || i === 2 || i === 4)
+    .map(({ i, f }) => {
+      let form = f;
+      if (reflexive) form = mesoclisis ? mesoclitic(f, i) : withReflexive(f, i);
+      return { person: PERSONS[i]!, form: prep ? `${form} ${prep}` : form };
+    });
+
+/** Budoucí čas zvratných sloves: levantar-me-ei (zájmeno vložené doprostřed). */
+const mesoclitic = (form: string, i: number): string => {
+  const ending = FUTURE_ENDINGS[i]!;
+  const inf = form.slice(0, form.length - ending.length);
+  return `${inf}-${REFLEXIVE[i]}-${ending}`;
+};
+
+/** Přítomný, minulý (perfeito, imperfeito) a budoucí čas pro sloveso v infinitivu; jinak null. */
 export const conjugate = (w: Word): Conjugation | null => {
   if (w.pos !== 'verb') return null;
   const p = parse(w.pt);
   if (!p) return null;
   const kind = /(ar|er|ir)$/.exec(p.base)?.[1];
   if (!kind) return null; // např. „foi“, „falarei“ – tvary, ne infinitiv
+  const only3 = ONLY_THIRD.has(p.base);
+  const stem = p.base.slice(0, -2);
+  const refNote = p.reflexive ? ' Zvratné zájmeno (me, te, se, nos, se) se píše za sloveso se spojovníkem.' : '';
+
   const irr = IRREGULAR[p.base];
-  let forms: Forms;
-  if (irr) forms = irr.forms;
+  const present = irr ? irr.forms : (ENDINGS[kind]!.map((e) => stem + e) as Forms);
+
+  const perfIrr = PERFECT_IRREGULAR[p.base];
+  let perfect: string[];
+  if (perfIrr) perfect = perfIrr;
   else {
-    const stem = p.base.slice(0, -2);
-    forms = ENDINGS[kind]!.map((e) => stem + e) as Forms;
+    perfect = PERFECT_ENDINGS[kind]!.map((e, i) => {
+      // eu -ar: pravopisné změny (chegar → cheguei, tocar → toquei, dançar → dancei)
+      if (kind === 'ar' && i === 0) {
+        if (stem.endsWith('g')) return `${stem}uei`;
+        if (stem.endsWith('c')) return `${stem.slice(0, -1)}quei`;
+        if (stem.endsWith('ç')) return `${stem.slice(0, -1)}cei`;
+      }
+      return stem + e;
+    });
   }
-  const rows = forms.map((f, i) => {
-    const form = p.reflexive ? withReflexive(f, i) : f;
-    return { person: PERSONS[i]!, form: p.prep ? `${form} ${p.prep}` : form };
-  });
-  const tip = irr ? irr.tip : PATTERN_TIP[kind]!;
-  return { infinitive: w.pt, regular: !irr, tip: p.reflexive ? `${tip} Zvratné: zájmeno -me, -te, -se, -nos, -se se v evropské portugalštině píše za sloveso se spojovníkem.` : tip, rows };
+
+  const impIrr = IMPERFECT_IRREGULAR[p.base];
+  const imperfect = impIrr ?? (kind === 'ar'
+    ? ['ava', 'avas', 'ava', 'ávamos', 'avam'].map((e) => stem + e)
+    : ['ia', 'ias', 'ia', 'íamos', 'iam'].map((e) => stem + e));
+
+  const fStem = FUTURE_STEM[p.base] ?? p.base;
+  const future = FUTURE_ENDINGS.map((e) => fStem + e);
+
+  const tenses: Tense[] = [
+    { id: 'present', label: 'Přítomný čas', regular: !irr, tip: (irr ? irr.tip : PATTERN_TIP[kind]!) + refNote, rows: finish(present, p.reflexive, p.prep, only3, false) },
+    {
+      id: 'perfect', label: 'Minulý čas (perfeito)', regular: !perfIrr,
+      tip: (perfIrr ? (PERFECT_TIPS[p.base] ?? 'Nepravidelný kmen a zvláštní koncovky. Nauč se tvary nazpaměť.') : `Jednorázový, dokončený děj („včera jsem mluvil“). Koncovky -${kind}: ${PERFECT_ENDINGS[kind]!.join(', ')}.${kind === 'ar' ? ' Pozor: nós falámos má přízvuk, v přítomném čase je falamos bez něj.' : ''}`) + refNote,
+      rows: finish(perfect, p.reflexive, p.prep, only3, false),
+    },
+    {
+      id: 'imperfect', label: 'Minulý čas (imperfeito)', regular: !impIrr,
+      tip: 'Opakovaný nebo trvající děj v minulosti („dřív jsem bydlel“, „když jsem byl malý“).' + (impIrr ? ' Nepravidelné sloveso.' : '') + refNote,
+      rows: finish(imperfect, p.reflexive, p.prep, only3, false),
+    },
+    {
+      id: 'future', label: 'Budoucí čas', regular: !FUTURE_STEM[p.base],
+      tip: (FUTURE_STEM[p.base] ? `Nepravidelný kmen: ${fStem}- (místo ${p.base}).` : 'Infinitiv + -ei, -ás, -á, -emos, -ão.') + ' V mluvené řeči se budoucnost často nahrazuje „ir + infinitiv“ („vou comer“).' + (p.reflexive ? ' Zvratné zájmeno se u budoucího času vkládá doprostřed: levantar-me-ei.' : ''),
+      rows: finish(future, p.reflexive, p.prep, only3, true),
+    },
+  ];
+  return { infinitive: w.pt, tenses };
 };

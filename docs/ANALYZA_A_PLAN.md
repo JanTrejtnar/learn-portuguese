@@ -419,4 +419,4 @@ Rozhodnutí z `docs/ANALYZA_DUOLINGO_A_PLAN_2.md`: aplikace je zatím osobní, a
 - „Už umím“ (přeskočení karty na 30 dní) při úvodu nového slova, po otočení i při psaní.
 - Balíček „Těžká slovíčka“ (`/cards/hard`): karty s propadem nebo sníženou snadností, interval < 21 dní. Projíždí se celý bez ohledu na termín; plán mění jen „Neznal jsem“ a „Už umím“.
 - Tutoriál (Kartičky) aktualizován.
-- Časování sloves: `src/lib/conjugation.ts` (přítomný čas, pravidelná generovaná, nepravidelná v tabulce), zobrazeno v panelu ⓘ u karet a slovíček.
+- Časování sloves: `src/lib/conjugation.ts` (přítomný, minulý perfeito i imperfeito a budoucí čas; pravidelná generovaná, nepravidelná v tabulce), zobrazeno v panelu ⓘ u karet a slovíček.
