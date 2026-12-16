@@ -129,7 +129,7 @@ export const conjugate = (w: Word): Conjugation | null => {
   if (!kind) return null; // např. „foi“, „falarei“ – tvary, ne infinitiv
   const only3 = ONLY_THIRD.has(p.base);
   const stem = p.base.slice(0, -2);
-  const refNote = p.reflexive ? ' Zvratné zájmeno (me, te, se, nos, se) se píše za sloveso se spojovníkem.' : '';
+  const refNote = p.reflexive ? ' Zvratné zájmeno (me, te, se, nos, se) se píše za sloveso se spojovníkem. U „nós“ odpadá koncové -s, takže koncovka je -amo-nos, -emo-nos, -imo-nos (deitamo-nos, ne deitamos-nos). Ostatní osoby mají koncovky jako u nezvratných sloves.' : '';
 
   const irr = IRREGULAR[p.base];
   const present = irr ? irr.forms : (ENDINGS[kind]!.map((e) => stem + e) as Forms);
