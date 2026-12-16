@@ -45,15 +45,6 @@ test('minulý čas: perfeito (pravidelné, pravopis, nepravidelné) a imperfeito
   assert.equal(forms('levantar-se', 'imperfect')[3], 'levantávamo-nos');
 });
 
-test('budoucí čas: infinitiv + koncovky, nepravidelné kmeny, zvratná s vloženým zájmenem', () => {
-  assert.deepEqual(forms('falar', 'future'), ['falarei', 'falarás', 'falará', 'falaremos', 'falarão']);
-  assert.deepEqual(forms('fazer', 'future'), ['farei', 'farás', 'fará', 'faremos', 'farão']);
-  assert.equal(forms('dizer', 'future')[0], 'direi');
-  assert.equal(forms('ser', 'future')[0], 'serei');
-  assert.deepEqual(forms('levantar-se', 'future'), ['levantar-me-ei', 'levantar-te-ás', 'levantar-se-á', 'levantar-nos-emos', 'levantar-se-ão']);
-  assert.equal(forms('gostar de', 'future')[0], 'gostarei de');
-});
-
 test('slovesa jen ve 3. osobě', () => {
   assert.deepEqual(forms('acontecer'), ['acontece', 'acontecem']);
 });

@@ -52,7 +52,7 @@ const ConjugationTable = ({ word, first }: { word: Word; first: boolean }) => {
       <div class="mt-1.5 grid grid-cols-2 gap-1.5" role="group" aria-label="Čas">
         {c.tenses.map((x, i) => (
           <button key={x.id} type="button" aria-pressed={x.id === t.id} onClick={() => setTab(i)}
-            class={`min-h-9 rounded-lg border px-2 py-1 text-xs font-semibold ${x.id === t.id ? 'border-brand-700 bg-brand-50 text-brand-700 dark:text-brand-100' : 'border-line-strong text-ink-soft'}`}>
+            class={`min-h-9 rounded-lg border px-2 py-1 text-xs font-semibold ${x.id === t.id ? 'border-brand-700 bg-brand-700 text-white' : 'border-line-strong text-ink-soft'}`}>
             {x.label}
           </button>
         ))}

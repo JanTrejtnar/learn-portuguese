@@ -48,7 +48,7 @@ export const Layout = ({ path, children }: { path: string; children: ComponentCh
     return (
       <div class="min-h-full">
         <div class="flag-stripe fixed inset-x-0 top-0 z-40 h-1" aria-hidden="true" />
-        <main id="obsah" tabIndex={-1} class="mx-auto max-w-xl px-4 pb-56 pt-4 outline-none md:pt-8">
+        <main id="obsah" tabIndex={-1} class="mx-auto max-w-xl px-4 pb-4 pt-4 outline-none md:pt-8">
           <div key={path} class="page-in">{children}</div>
         </main>
         <ToastHost path={path} />

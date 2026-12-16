@@ -82,13 +82,11 @@ const PERFECT_ENDINGS: Record<string, Forms> = {
   er: ['i', 'este', 'eu', 'emos', 'eram'],
   ir: ['i', 'iste', 'iu', 'imos', 'iram'],
 };
-const FUTURE_STEM: Record<string, string> = { fazer: 'far', dizer: 'dir' };
-const FUTURE_ENDINGS = ['ei', 'ás', 'á', 'emos', 'ão'] as const;
 /** Slovesa, která se používají jen ve 3. osobě. */
 const ONLY_THIRD = new Set(['acontecer']);
 
 export interface Tense {
-  id: 'present' | 'perfect' | 'imperfect' | 'future';
+  id: 'present' | 'perfect' | 'imperfect';
   label: string;
   regular: boolean;
   tip: string;
@@ -112,24 +110,17 @@ const withReflexive = (form: string, i: number): string => {
 };
 
 /** Spojení: tvar + případné zvratné zájmeno + předložka. */
-const finish = (forms: string[], reflexive: boolean, prep: string, only3: boolean, mesoclisis: boolean): Tense['rows'] =>
+const finish = (forms: string[], reflexive: boolean, prep: string, only3: boolean): Tense['rows'] =>
   forms
     .map((f, i) => ({ i, f }))
     .filter(({ i }) => !only3 || i === 2 || i === 4)
     .map(({ i, f }) => {
       let form = f;
-      if (reflexive) form = mesoclisis ? mesoclitic(f, i) : withReflexive(f, i);
+      if (reflexive) form = withReflexive(f, i);
       return { person: PERSONS[i]!, form: prep ? `${form} ${prep}` : form };
     });
 
-/** Budoucí čas zvratných sloves: levantar-me-ei (zájmeno vložené doprostřed). */
-const mesoclitic = (form: string, i: number): string => {
-  const ending = FUTURE_ENDINGS[i]!;
-  const inf = form.slice(0, form.length - ending.length);
-  return `${inf}-${REFLEXIVE[i]}-${ending}`;
-};
-
-/** Přítomný, minulý (perfeito, imperfeito) a budoucí čas pro sloveso v infinitivu; jinak null. */
+/** Přítomný a minulý čas (perfeito, imperfeito) pro sloveso v infinitivu; jinak null. */
 export const conjugate = (w: Word): Conjugation | null => {
   if (w.pos !== 'verb') return null;
   const p = parse(w.pt);
@@ -163,25 +154,17 @@ export const conjugate = (w: Word): Conjugation | null => {
     ? ['ava', 'avas', 'ava', 'ávamos', 'avam'].map((e) => stem + e)
     : ['ia', 'ias', 'ia', 'íamos', 'iam'].map((e) => stem + e));
 
-  const fStem = FUTURE_STEM[p.base] ?? p.base;
-  const future = FUTURE_ENDINGS.map((e) => fStem + e);
-
   const tenses: Tense[] = [
-    { id: 'present', label: 'Přítomný čas', regular: !irr, tip: (irr ? irr.tip : PATTERN_TIP[kind]!) + refNote, rows: finish(present, p.reflexive, p.prep, only3, false) },
+    { id: 'present', label: 'Přítomný čas', regular: !irr, tip: (irr ? irr.tip : PATTERN_TIP[kind]!) + refNote, rows: finish(present, p.reflexive, p.prep, only3) },
     {
       id: 'perfect', label: 'Minulý čas (perfeito)', regular: !perfIrr,
-      tip: (perfIrr ? (PERFECT_TIPS[p.base] ?? 'Nepravidelný kmen a zvláštní koncovky. Nauč se tvary nazpaměť.') : `Jednorázový, dokončený děj („včera jsem mluvil“). Koncovky -${kind}: ${PERFECT_ENDINGS[kind]!.join(', ')}.${kind === 'ar' ? ' Pozor: nós falámos má přízvuk, v přítomném čase je falamos bez něj.' : ''}`) + refNote,
-      rows: finish(perfect, p.reflexive, p.prep, only3, false),
+      tip: (perfIrr ? (PERFECT_TIPS[p.base] ?? 'Nepravidelný kmen a zvláštní koncovky. Nauč se tvary nazpaměť.') : `Jednorázový, dokončený děj („včera jsem mluvil“). Koncovky -${kind}: ${PERFECT_ENDINGS[kind]!.join(', ')}.`) + refNote,
+      rows: finish(perfect, p.reflexive, p.prep, only3),
     },
     {
       id: 'imperfect', label: 'Minulý čas (imperfeito)', regular: !impIrr,
       tip: 'Opakovaný nebo trvající děj v minulosti („dřív jsem bydlel“, „když jsem byl malý“).' + (impIrr ? ' Nepravidelné sloveso.' : '') + refNote,
-      rows: finish(imperfect, p.reflexive, p.prep, only3, false),
-    },
-    {
-      id: 'future', label: 'Budoucí čas', regular: !FUTURE_STEM[p.base],
-      tip: (FUTURE_STEM[p.base] ? `Nepravidelný kmen: ${fStem}- (místo ${p.base}).` : 'Infinitiv + -ei, -ás, -á, -emos, -ão.') + ' V mluvené řeči se budoucnost často nahrazuje „ir + infinitiv“ („vou comer“).' + (p.reflexive ? ' Zvratné zájmeno se u budoucího času vkládá doprostřed: levantar-me-ei.' : ''),
-      rows: finish(future, p.reflexive, p.prep, only3, true),
+      rows: finish(imperfect, p.reflexive, p.prep, only3),
     },
   ];
   return { infinitive: w.pt, tenses };
